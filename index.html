@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>متجر البركة للغذائيات</title>
+    <title>اسواق ابو زهراء</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;700&display=swap');
@@ -19,7 +19,7 @@
         <div class="max-w-4xl mx-auto flex flex-col gap-3">
             <div class="flex justify-between items-center">
                 <h1 class="text-xl font-bold text-green-600 flex items-center gap-2">
-                    🛒 متجر البركة
+                    🛒 اسواق ابو زهراء
                 </h1>
                 <button onclick="toggleCart()" class="relative bg-green-100 text-green-700 px-4 py-2 rounded-full font-bold text-sm flex items-center gap-2">
                     <span>السلة</span>
@@ -33,12 +33,177 @@
     </header>
 
     <nav class="max-w-4xl mx-auto p-4 overflow-x-auto flex gap-2 whitespace-nowrap scrollbar-hide">
-        <button onclick="filterCategory('all')" class="cat-btn bg-green-600 text-white px-4 py-1.5 rounded-full text-sm font-medium">الكل</button>
-        <button onclick="filterCategory('أساسيات')" class="cat-btn bg-white border border-gray-200 px-4 py-1.5 rounded-full text-sm font-medium">مواد أساسية</button>
-        <button onclick="filterCategory('ألبان')" class="cat-btn bg-white border border-gray-200 px-4 py-1.5 rounded-full text-sm font-medium">ألبان وأجبان</button>
-        <button onclick="filterCategory('منظفات')" class="cat-btn bg-white border border-gray-200 px-4 py-1.5 rounded-full text-sm font-medium">منظفات وعناية</button>
+        <button onclick="filterCategory('all', this)" class="cat-btn bg-green-600 text-white px-4 py-1.5 rounded-full text-sm font-medium">الكل</button>
+        <button onclick="filterCategory('أساسيات', this)" class="cat-btn bg-white border border-gray-200 px-4 py-1.5 rounded-full text-sm font-medium">مواد أساسية</button>
+        <button onclick="filterCategory('ألبان', this)" class="cat-btn bg-white border border-gray-200 px-4 py-1.5 rounded-full text-sm font-medium">ألبان وأجبان</button>
+        <button onclick="filterCategory('منظفات', this)" class="cat-btn bg-white border border-gray-200 px-4 py-1.5 rounded-full text-sm font-medium">منظفات وعناية</button>
     </nav>
 
     <main class="max-w-4xl mx-auto p-4 mb-24">
         <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
             </div>
+    </main>
+
+    <div id="cart-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex justify-end">
+        <div class="bg-white w-full max-w-md h-full p-6 flex flex-col justify-between shadow-xl">
+            <div>
+                <div class="flex justify-between items-center border-b pb-4 mb-4">
+                    <h2 class="text-lg font-bold">سلة المشتريات</h2>
+                    <button onclick="toggleCart()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                </div>
+                <div id="cart-items" class="flex flex-col gap-4 overflow-y-auto max-h-[60vh]">
+                    </div>
+            </div>
+            
+            <div class="border-t pt-4">
+                <div class="flex justify-between font-bold text-lg mb-4">
+                    <span>المجموع الكلي:</span>
+                    <span id="cart-total">0 د.ع</span>
+                </div>
+                <button onclick="checkoutWhatsApp()" class="w-full bg-green-600 hover:bg-green-700 text-white p-3 rounded-lg font-bold flex justify-center items-center gap-2 shadow-lg transition-all">
+                    💬 إرسال الطلب عبر واتساب
+                </button>
+                <p class="text-center text-xs text-gray-500 mt-2">سيتم فتح واتساب لتأكيد الموقع والطلب</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- قائمة المنتجات والأسعار ---
+        const products = [
+            { id: 1, name: "حليب طويل الأجل 1 لتر", price: 2500, cat: "ألبان", img: "🥛" },
+            { id: 2, name: "جبنة شيدر قالب", price: 6000, cat: "ألبان", img: "🧀" },
+            { id: 3, name: "زبدة لورباك 200غ", price: 4500, cat: "ألبان", img: "🧈" },
+            { id: 4, name: "رز بسمتي درجة أولى 1كغم", price: 3000, cat: "أساسيات", img: "🌾" },
+            { id: 5, name: "زيت طبخ نقي 1 لتر", price: 2750, cat: "أساسيات", img: "🍾" },
+            { id: 6, name: "معجون طماطم علبة كبيرة", price: 1500, cat: "أساسيات", img: "🥫" },
+            { id: 7, name: "مسحوق غسيل أوتوماتيك 1كغم", price: 5500, cat: "منظفات", img: "🧼" },
+            { id: 8, name: "سائل جلي للأطباق", price: 2000, cat: "منظفات", img: "🧴" }
+        ];
+
+        let cart = {};
+        let currentCategory = 'all';
+
+        function renderProducts() {
+            const grid = document.getElementById('products-grid');
+            grid.innerHTML = '';
+            const searchInput = document.getElementById('search-input');
+            const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+
+            products.forEach(p => {
+                if (currentCategory !== 'all' && p.cat !== currentCategory) return;
+                if (searchTerm && !p.name.toLowerCase().includes(searchTerm)) return;
+
+                grid.innerHTML += `
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                        <div>
+                            <div class="text-4xl mb-2 text-center">${p.img}</div>
+                            <h3 class="font-bold text-sm mb-1">${p.name}</h3>
+                            <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">${p.cat}</span>
+                        </div>
+                        <div class="mt-4">
+                            <div class="text-green-600 font-bold text-sm mb-2">${p.price.toLocaleString()} د.ع</div>
+                            <button onclick="addToCart(${p.id})" class="w-full bg-gray-900 hover:bg-green-600 text-white text-xs py-2 rounded-lg font-bold transition-colors">
+                                + إضافة للسلة
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addToCart(id) {
+            cart[id] = (cart[id] || 0) + 1;
+            updateCart();
+        }
+
+        function updateQuantity(id, change) {
+            if (cart[id]) {
+                cart[id] += change;
+                if (cart[id] <= 0) delete cart[id];
+                updateCart();
+            }
+        }
+
+        function updateCart() {
+            let count = 0;
+            let total = 0;
+            const itemsContainer = document.getElementById('cart-items');
+            itemsContainer.innerHTML = '';
+
+            for (let id in cart) {
+                const product = products.find(p => p.id == id);
+                if (product) {
+                    const qty = cart[id];
+                    count += qty;
+                    total += product.price * qty;
+
+                    itemsContainer.innerHTML += `
+                        <div class="flex justify-between items-center border-b pb-2">
+                            <div>
+                                <h4 class="font-bold text-sm">${product.name}</h4>
+                                <span class="text-xs text-gray-500">${product.price.toLocaleString()} د.ع</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="updateQuantity(${id}, -1)" class="bg-gray-200 w-6 h-6 flex justify-center items-center rounded font-bold">-</button>
+                                <span class="text-sm font-bold w-4 text-center">${qty}</span>
+                                <button onclick="updateQuantity(${id}, 1)" class="bg-gray-200 w-6 h-6 flex justify-center items-center rounded font-bold">+</button>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            document.getElementById('cart-count').innerText = count;
+            document.getElementById('cart-total').innerText = total.toLocaleString() + ' د.ع';
+        }
+
+        function toggleCart() {
+            document.getElementById('cart-modal').classList.toggle('hidden');
+        }
+
+        function filterCategory(cat, element) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.classList.remove('bg-green-600', 'text-white');
+                btn.classList.add('bg-white', 'border', 'border-gray-200', 'text-gray-800');
+            });
+            if (element) {
+                element.classList.replace('bg-white', 'bg-green-600');
+                element.classList.replace('text-gray-800', 'text-white');
+            }
+            renderProducts();
+        }
+
+        function filterProducts() { renderProducts(); }
+
+        function checkoutWhatsApp() {
+            if (Object.keys(cart).length === 0) return alert('السلة فارغة!');
+            
+            let message = "*طلب جديد من اسواق ابو زهراء* 🛒\n\n";
+            let total = 0;
+
+            for (let id in cart) {
+                const product = products.find(p => p.id == id);
+                if (product) {
+                    message += `▪️ ${product.name} (العدد: ${cart[id]}) -> ${(product.price * cart[id]).toLocaleString()} د.ع\n`;
+                    total += product.price * cart[id];
+                }
+            }
+
+            message += `\n💰 *المجموع:* ${total.toLocaleString()} د.ع\n\n📍 _الرجاء إرسال موقعك لتوصيل الطلب._`;
+            
+            // قم بتغيير هذا الرقم إلى رقمك (مثال: 9647701234567)
+            const myPhoneNumber = "9647700000000"; 
+            const whatsappUrl = `https://wa.me/${myPhoneNumber}?text=${encodeURIComponent(message)}`;
+            
+            window.open(whatsappUrl, '_blank');
+        }
+
+        // بدء تشغيل الموقع
+        window.onload = function() {
+            renderProducts();
+        };
+    </script>
+</body>
+</html>
